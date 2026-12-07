@@ -72,7 +72,6 @@ public class Idle : State
             nextState = new Patrol(npc, agent, anim, player);
             stage = EVENT.EXIT;
         }
-        base.Update();
     }
 
     public override void Exit()
@@ -110,11 +109,10 @@ public class Patrol : State
             {
                 currentIndex++;
             }
-
-            agent.SetDestination(GameEnviroment.singleton.Checkpoints[currentIndex].transform.position);
         }
-        base.Update();
     }
+
+
 
     public override void Exit()
     {
@@ -122,3 +120,4 @@ public class Patrol : State
         base.Exit();
     }
 }
+
