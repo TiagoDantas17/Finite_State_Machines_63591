@@ -7,13 +7,14 @@ public class State
 {
     public enum STATE
     {
-        IDLE, PATROL, PURSEU, ATTACK, SLEEP
+        IDLE, PATROL, PURSUE, ATTACK, SLEEP
     };
 
     public enum EVENT
     {
         ENTER, UPDATE, EXIT
     };
+
     public STATE name;
     protected EVENT stage;
     protected GameObject npc;
@@ -50,6 +51,7 @@ public class State
         }
         return this;
     }
+
     public bool CanSeePlayer()
     {
         Vector3 direction = player.position - npc.transform.position;
@@ -75,8 +77,8 @@ public class State
 
 public class Idle : State
 {
-    public Idle(GameObject _npc, NavMeshAgent _agent, Animator _anim, Transform _player) : base(_npc, _agent, _anim,
-        _player)
+    public Idle(GameObject _npc, NavMeshAgent _agent, Animator _anim, Transform _player)
+        : base(_npc, _agent, _anim, _player)
     {
         name = STATE.IDLE;
     }
@@ -103,7 +105,7 @@ public class Idle : State
 
     public override void Exit()
     {
-        anim.SetTrigger("isIdle");
+        anim.ResetTrigger("isIdle");
         base.Exit();
     }
 }
@@ -112,15 +114,15 @@ public class Patrol : State
 {
     int currentIndex = -1;
 
-    public Patrol(GameObject _npc, NavMeshAgent _agent, Animator _anim, Transform _player) : base(_npc, _agent, _anim,
-        _player)
+    public Patrol(GameObject _npc, NavMeshAgent _agent, Animator _anim, Transform _player)
+        : base(_npc, _agent, _anim, _player)
     {
         name = STATE.PATROL;
         agent.speed = 2;
         agent.isStopped = false;
     }
 
-    ppublic override void Enter()
+    public override void Enter()
     {
         float lastDist = Mathf.Infinity;
         for (int i = 0; i < GameEnviroment.singleton.Checkpoints.Count; i++)
@@ -142,13 +144,11 @@ public class Patrol : State
         if (agent.remainingDistance < 1)
         {
             if (currentIndex >= GameEnviroment.singleton.Checkpoints.Count - 1) currentIndex = 0;
-            else
-            {
-                currentIndex++;
-            }
+            else currentIndex++;
 
             agent.SetDestination(GameEnviroment.singleton.Checkpoints[currentIndex].transform.position);
         }
+
         if (CanSeePlayer())
         {
             nextState = new Pursue(npc, agent, anim, player);
@@ -156,20 +156,20 @@ public class Patrol : State
         }
     }
 
-
     public override void Exit()
     {
         anim.ResetTrigger("isWalking");
         base.Exit();
     }
 }
+
 public class Pursue : State
 {
-    public Pursue(GameObject _npc, NavMeshAgent _agent, Animator _anim, Transform _player) : base(_npc, _agent, _anim,
-        _player)
+    public Pursue(GameObject _npc, NavMeshAgent _agent, Animator _anim, Transform _player)
+        : base(_npc, _agent, _anim, _player)
     {
         name = STATE.PURSUE;
-        agent.speed = 2;
+        agent.speed = 5;
         agent.isStopped = false;
     }
 
@@ -209,8 +209,8 @@ public class Attack : State
     private float rotationSpeed = 2.0f;
     private AudioSource shoot;
 
-    public Attack(GameObject _npc, NavMeshAgent _agent, Animator _anim, Transform _player) : base(_npc, _agent, _anim,
-        _player)
+    public Attack(GameObject _npc, NavMeshAgent _agent, Animator _anim, Transform _player)
+        : base(_npc, _agent, _anim, _player)
     {
         name = STATE.ATTACK;
         shoot = _npc.GetComponent<AudioSource>();
@@ -220,17 +220,22 @@ public class Attack : State
     {
         anim.SetTrigger("isShooting");
         agent.isStopped = true;
-        shoot.Play();
+        if (shoot != null) shoot.Play();
         base.Enter();
     }
 
     public override void Update()
     {
         Vector3 direction = player.position - npc.transform.position;
-        float angle = Vector3.Angle(direction, npc.transform.forward);
         direction.y = 0;
 
-        npc.transform.rotation = Quaternion.Slerp(npc.transform.rotation, Quaternion.LookRotation(direction), rotationSpeed * Time.deltaTime);
+        if (direction != Vector3.zero)
+        {
+            npc.transform.rotation = Quaternion.Slerp(
+                npc.transform.rotation,
+                Quaternion.LookRotation(direction),
+                rotationSpeed * Time.deltaTime);
+        }
 
         if (!CanAttackPlayer())
         {
@@ -242,8 +247,7 @@ public class Attack : State
     public override void Exit()
     {
         anim.ResetTrigger("isShooting");
-        shoot.Stop();
+        if (shoot != null) shoot.Stop();
         base.Exit();
     }
 }
-
